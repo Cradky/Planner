@@ -57,6 +57,8 @@ const createAccountButton = document.getElementById("createAccountButton");
 const signInButton = document.getElementById("signInButton");
 const signOutButton = document.getElementById("signOutButton");
 const authStatus = document.getElementById("authStatus");
+const jumpToSyncButton = document.getElementById("jumpToSyncButton");
+const syncSetup = document.getElementById("syncSetup");
 
 const storageKey = "planner-data-v1";
 const metaKey = "planner-data-meta-v1";
@@ -768,6 +770,11 @@ todayButton.addEventListener("click", () => {
   renderPlanner();
 });
 clearDayButton.addEventListener("click", clearSelectedDay);
+
+jumpToSyncButton.addEventListener("click", () => {
+  syncSetup.scrollIntoView({ behavior: "smooth", block: "start" });
+  firebaseConfigInput.focus({ preventScroll: true });
+});
 
 saveFirebaseConfigButton.addEventListener("click", async () => {
   try {

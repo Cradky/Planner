@@ -18,8 +18,19 @@
         <div class="hero-card auth-card">
           <span>Cross-device sync</span>
           <strong>Save your planner with an account</strong>
-          <p class="auth-copy">Create a Firebase account once, then sign in on any device to load the same planner.</p>
+          <p class="auth-copy">If you do not see the account form, use the button below to jump to it.</p>
+          <button id="jumpToSyncButton" class="ghost-button auth-jump-button" type="button">Open account setup</button>
+        </div>
+      </section>
 
+      <section id="syncSetup" class="sync-banner" aria-labelledby="syncSetupTitle">
+        <div class="sync-banner-copy">
+          <p class="eyebrow">Account & cross-device sync</p>
+          <h2 id="syncSetupTitle">Create an account to save your planner everywhere</h2>
+          <p class="lead sync-lead">Paste your Firebase config once, then create a login so the same planner follows you between devices.</p>
+        </div>
+
+        <div class="hero-card auth-card sync-card">
           <label class="field-label" for="firebaseConfigInput">Firebase config JSON</label>
           <textarea id="firebaseConfigInput" class="config-input" rows="5" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","storageBucket":"...","messagingSenderId":"...","appId":"..."}'></textarea>
           <div class="auth-actions auth-actions-tight">

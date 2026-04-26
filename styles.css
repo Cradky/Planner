@@ -113,6 +113,43 @@ button {
   line-height: 1.45;
 }
 
+.auth-jump-button {
+  width: fit-content;
+}
+
+.sync-banner {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(320px, 420px);
+  gap: 18px;
+  align-items: start;
+  margin-bottom: 22px;
+  padding: 20px;
+  border-radius: 28px;
+  border: 1px solid rgba(111, 86, 59, 0.08);
+  background: rgba(255, 252, 245, 0.76);
+  box-shadow: var(--shadow);
+}
+
+.sync-banner-copy {
+  padding: 12px 4px 4px;
+}
+
+.sync-banner-copy h2 {
+  margin: 8px 0 10px;
+  font-size: clamp(1.8rem, 3vw, 2.6rem);
+  line-height: 1.02;
+}
+
+.sync-lead {
+  max-width: 60ch;
+}
+
+.sync-card {
+  width: 100%;
+  max-width: none;
+  background: linear-gradient(180deg, rgba(255, 252, 245, 0.92), rgba(255, 248, 234, 0.98));
+}
+
 .field-label {
   display: grid;
   gap: 8px;
@@ -496,6 +533,10 @@ button {
 }
 
 @media (max-width: 1100px) {
+  .sync-banner {
+    grid-template-columns: 1fr;
+  }
+
   .planner-board {
     grid-template-columns: 1fr;
     grid-template-areas:
