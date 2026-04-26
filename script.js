@@ -190,18 +190,25 @@ function renderDays() {
     button.title = customLabel ? `Important: ${customLabel}` : "";
 
     let openTimer = null;
+    let shiftWasHeldOnPointerDown = false;
+
+    button.addEventListener("pointerdown", (event) => {
+      shiftWasHeldOnPointerDown = event.shiftKey;
+    });
 
     button.addEventListener("click", (event) => {
-      const wantsEdit = event.shiftKey || appState.shiftPressed;
+      const wantsEdit = event.shiftKey || appState.shiftPressed || shiftWasHeldOnPointerDown;
       if (wantsEdit) {
         event.preventDefault();
         if (openTimer) {
           clearTimeout(openTimer);
           openTimer = null;
         }
+        shiftWasHeldOnPointerDown = false;
         editDayFrontLabel(date);
         return;
       }
+      shiftWasHeldOnPointerDown = false;
 
       if (openTimer) {
         clearTimeout(openTimer);
@@ -219,6 +226,7 @@ function renderDays() {
         clearTimeout(openTimer);
         openTimer = null;
       }
+      shiftWasHeldOnPointerDown = false;
       editDayFrontLabel(date);
     });
     daysGrid.appendChild(button);
