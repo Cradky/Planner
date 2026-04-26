@@ -15,9 +15,28 @@
           <h1>Planner</h1>
           <p class="lead">Pick a month, choose a day, then plan it hour by hour.</p>
         </div>
-        <div class="hero-card">
-          <span>Saved locally in your browser</span>
-          <strong>12 months, daily pages, editable notes</strong>
+        <div class="hero-card auth-card">
+          <span>Cross-device sync</span>
+          <strong>Save your planner with an account</strong>
+          <p class="auth-copy">Create a Firebase account once, then sign in on any device to load the same planner.</p>
+
+          <label class="field-label" for="firebaseConfigInput">Firebase config JSON</label>
+          <textarea id="firebaseConfigInput" class="config-input" rows="5" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","storageBucket":"...","messagingSenderId":"...","appId":"..."}'></textarea>
+          <div class="auth-actions auth-actions-tight">
+            <button id="saveFirebaseConfigButton" class="ghost-button" type="button">Save config</button>
+            <button id="clearFirebaseConfigButton" class="ghost-button" type="button">Clear config</button>
+          </div>
+
+          <label class="field-label" for="authEmail">Account</label>
+          <input id="authEmail" class="auth-input" type="email" placeholder="Email address" autocomplete="email" />
+          <input id="authPassword" class="auth-input" type="password" placeholder="Password" autocomplete="current-password" />
+          <div class="auth-actions">
+            <button id="createAccountButton" class="ghost-button" type="button">Create account</button>
+            <button id="signInButton" class="ghost-button" type="button">Sign in</button>
+            <button id="signOutButton" class="ghost-button" type="button" disabled>Sign out</button>
+          </div>
+
+          <p id="authStatus" class="auth-status">Local save only until cloud sync is connected.</p>
         </div>
       </section>
 

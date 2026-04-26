@@ -48,8 +48,19 @@ const backToHome = document.getElementById("backToHome");
 const backToMonth = document.getElementById("backToMonth");
 const todayButton = document.getElementById("todayButton");
 const clearDayButton = document.getElementById("clearDayButton");
+const firebaseConfigInput = document.getElementById("firebaseConfigInput");
+const saveFirebaseConfigButton = document.getElementById("saveFirebaseConfigButton");
+const clearFirebaseConfigButton = document.getElementById("clearFirebaseConfigButton");
+const authEmail = document.getElementById("authEmail");
+const authPassword = document.getElementById("authPassword");
+const createAccountButton = document.getElementById("createAccountButton");
+const signInButton = document.getElementById("signInButton");
+const signOutButton = document.getElementById("signOutButton");
+const authStatus = document.getElementById("authStatus");
 
 const storageKey = "planner-data-v1";
+const metaKey = "planner-data-meta-v1";
+const firebaseConfigKey = "planner-firebase-config-v1";
 const today = new Date();
 const appState = {
   year: today.getFullYear(),
@@ -59,7 +70,26 @@ const appState = {
   shiftPressed: false,
 };
 
-let savedData = loadState();
+const cloudState = {
+  ready: false,
+  app: null,
+  auth: null,
+  db: null,
+  user: null,
+  docRef: null,
+  saveTimer: null,
+  suppressSave: false,
+  sdk: null,
+  unsubscribeAuth: null,
+};
+
+let savedData = normalizePlannerState(loadState());
+let localStateUpdatedAt = loadMeta().updatedAt;
+
+if (!localStateUpdatedAt && Object.keys(savedData).length > 0) {
+  localStateUpdatedAt = Date.now();
+  saveMeta(localStateUpdatedAt);
+}
 
 function loadState() {
   try {
@@ -69,8 +99,355 @@ function loadState() {
   }
 }
 
-function saveState() {
+function loadMeta() {
+  try {
+    return JSON.parse(localStorage.getItem(metaKey)) ?? { updatedAt: 0 };
+  } catch {
+    return { updatedAt: 0 };
+  }
+}
+
+function saveMeta(updatedAt = Date.now()) {
+  localStateUpdatedAt = updatedAt;
+  localStorage.setItem(metaKey, JSON.stringify({ updatedAt }));
+}
+
+function loadFirebaseConfig() {
+  try {
+    return JSON.parse(localStorage.getItem(firebaseConfigKey)) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function saveFirebaseConfig(config) {
+  localStorage.setItem(firebaseConfigKey, JSON.stringify(config));
+  renderFirebaseConfig();
+}
+
+function clearFirebaseConfig() {
+  localStorage.removeItem(firebaseConfigKey);
+  renderFirebaseConfig();
+}
+
+function normalizePlannerState(rawState) {
+  if (!rawState || typeof rawState !== "object" || Array.isArray(rawState)) {
+    return {};
+  }
+
+  return Object.fromEntries(
+    Object.entries(rawState).map(([dateKey, dayData]) => [dateKey, normalizeDayData(dayData)]),
+  );
+}
+
+function normalizeDayData(dayData) {
+  const current = dayData && typeof dayData === "object" ? dayData : {};
+  return {
+    label: typeof current.label === "string" ? current.label : "",
+    frontLabel: typeof current.frontLabel === "string" ? current.frontLabel : "",
+    schedule: scheduleHours.map((_, index) => normalizeScheduleEntry(current.schedule?.[index])),
+    priorities: [0, 1, 2].map((index) => (typeof current.priorities?.[index] === "string" ? current.priorities[index] : "")),
+    todos: Array.from({ length: 8 }, (_, index) => normalizeTodoEntry(current.todos?.[index])),
+    tomorrow: typeof current.tomorrow === "string" ? current.tomorrow : "",
+    notes: typeof current.notes === "string" ? current.notes : "",
+  };
+}
+
+function normalizeScheduleEntry(entry) {
+  return {
+    done: Boolean(entry?.done),
+    text: typeof entry?.text === "string" ? entry.text : "",
+  };
+}
+
+function normalizeTodoEntry(entry) {
+  return {
+    done: Boolean(entry?.done),
+    text: typeof entry?.text === "string" ? entry.text : "",
+  };
+}
+
+function saveState({ syncCloud = true } = {}) {
+  const updatedAt = Date.now();
   localStorage.setItem(storageKey, JSON.stringify(savedData));
+  saveMeta(updatedAt);
+  if (syncCloud) {
+    queueCloudSave(updatedAt);
+  }
+  updateAuthStatus();
+}
+
+function replacePlannerState(nextState, { updatedAt = Date.now(), writeLocal = true } = {}) {
+  savedData = normalizePlannerState(nextState);
+  if (writeLocal) {
+    localStorage.setItem(storageKey, JSON.stringify(savedData));
+    saveMeta(updatedAt);
+  } else {
+    localStateUpdatedAt = updatedAt;
+  }
+  renderCurrentView();
+}
+
+function renderCurrentView() {
+  if (appState.view === "month") {
+    renderDays();
+  } else if (appState.view === "day") {
+    renderPlanner();
+  }
+}
+
+function renderFirebaseConfig() {
+  const config = loadFirebaseConfig();
+  firebaseConfigInput.value = config ? JSON.stringify(config, null, 2) : "";
+}
+
+function getFirebaseConfigFromTextarea() {
+  const text = firebaseConfigInput.value.trim();
+  if (!text) {
+    return null;
+  }
+
+  const parsed = JSON.parse(text);
+  if (!parsed || typeof parsed !== "object") {
+    throw new Error("Firebase config must be an object.");
+  }
+
+  const requiredFields = ["apiKey", "authDomain", "projectId", "appId"];
+  for (const field of requiredFields) {
+    if (typeof parsed[field] !== "string" || !parsed[field].trim()) {
+      throw new Error(`Firebase config is missing ${field}.`);
+    }
+  }
+
+  return parsed;
+}
+
+function updateAuthStatus(message) {
+  if (message) {
+    authStatus.textContent = message;
+    return;
+  }
+
+  if (!cloudState.ready) {
+    authStatus.textContent = "Local save only until cloud sync is connected.";
+    return;
+  }
+
+  if (!loadFirebaseConfig()) {
+    authStatus.textContent = "Paste a Firebase config to enable account creation and cross-device sync.";
+    return;
+  }
+
+  if (!cloudState.user) {
+    authStatus.textContent = "Cloud sync is ready. Create an account or sign in to sync across devices.";
+    return;
+  }
+
+  authStatus.textContent = `Signed in as ${cloudState.user.email || "your account"}. Planner changes sync to the cloud.`;
+}
+
+function canUseCloudSync() {
+  return Boolean(cloudState.ready && cloudState.auth && cloudState.db && cloudState.user && cloudState.sdk);
+}
+
+function getCloudDocRef() {
+  if (!canUseCloudSync()) {
+    return null;
+  }
+
+  return cloudState.sdk.doc(cloudState.db, "users", cloudState.user.uid, "planner", "main");
+}
+
+function queueCloudSave(updatedAt = localStateUpdatedAt) {
+  if (!canUseCloudSync() || cloudState.suppressSave) {
+    return;
+  }
+
+  if (cloudState.saveTimer) {
+    clearTimeout(cloudState.saveTimer);
+  }
+
+  cloudState.saveTimer = setTimeout(() => {
+    pushPlannerStateToCloud(updatedAt).catch((error) => {
+      updateAuthStatus(`Cloud sync paused: ${error.message}`);
+    });
+  }, 750);
+}
+
+async function pushPlannerStateToCloud(updatedAt = localStateUpdatedAt) {
+  if (!canUseCloudSync()) {
+    return;
+  }
+
+  const docRef = getCloudDocRef();
+  if (!docRef) {
+    return;
+  }
+
+  cloudState.suppressSave = true;
+  try {
+    await cloudState.sdk.setDoc(
+      docRef,
+      {
+        state: savedData,
+        updatedAt,
+        ownerEmail: cloudState.user.email || "",
+        ownerUid: cloudState.user.uid,
+      },
+      { merge: true },
+    );
+    updateAuthStatus(`Synced to the cloud as ${cloudState.user.email || "your account"}.`);
+  } finally {
+    cloudState.suppressSave = false;
+  }
+}
+
+async function reconcileCloudState() {
+  if (!canUseCloudSync()) {
+    return;
+  }
+
+  const docRef = getCloudDocRef();
+  if (!docRef) {
+    return;
+  }
+
+  const snapshot = await cloudState.sdk.getDoc(docRef);
+  if (!snapshot.exists()) {
+    await pushPlannerStateToCloud(localStateUpdatedAt || Date.now());
+    return;
+  }
+
+  const cloudData = snapshot.data();
+  const cloudUpdatedAt = Number(cloudData?.updatedAt ?? 0);
+  const cloudPlannerState = normalizePlannerState(cloudData?.state ?? {});
+
+  if (cloudUpdatedAt > localStateUpdatedAt) {
+    cloudState.suppressSave = true;
+    try {
+      replacePlannerState(cloudPlannerState, { updatedAt: cloudUpdatedAt, writeLocal: true });
+    } finally {
+      cloudState.suppressSave = false;
+    }
+    updateAuthStatus(`Loaded your cloud planner for ${cloudState.user.email || "this account"}.`);
+    return;
+  }
+
+  await pushPlannerStateToCloud(localStateUpdatedAt || Date.now());
+}
+
+async function initializeCloudSync() {
+  const config = loadFirebaseConfig();
+  renderFirebaseConfig();
+
+  if (!config) {
+    cloudState.ready = false;
+    cloudState.app = null;
+    cloudState.auth = null;
+    cloudState.db = null;
+    cloudState.user = null;
+    cloudState.sdk = null;
+    signOutButton.disabled = true;
+    updateAuthStatus();
+    return;
+  }
+
+  try {
+    if (cloudState.unsubscribeAuth) {
+      cloudState.unsubscribeAuth();
+      cloudState.unsubscribeAuth = null;
+    }
+
+    const firebaseApp = await import("https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js");
+    const firebaseAuth = await import("https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js");
+    const firebaseFirestore = await import("https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js");
+
+    cloudState.sdk = {
+      initializeApp: firebaseApp.initializeApp,
+      getApps: firebaseApp.getApps,
+      getApp: firebaseApp.getApp,
+      getAuth: firebaseAuth.getAuth,
+      onAuthStateChanged: firebaseAuth.onAuthStateChanged,
+      createUserWithEmailAndPassword: firebaseAuth.createUserWithEmailAndPassword,
+      signInWithEmailAndPassword: firebaseAuth.signInWithEmailAndPassword,
+      signOut: firebaseAuth.signOut,
+      getFirestore: firebaseFirestore.getFirestore,
+      doc: firebaseFirestore.doc,
+      getDoc: firebaseFirestore.getDoc,
+      setDoc: firebaseFirestore.setDoc,
+    };
+
+    cloudState.app = cloudState.sdk.getApps().length
+      ? cloudState.sdk.getApp()
+      : cloudState.sdk.initializeApp(config);
+    cloudState.auth = cloudState.sdk.getAuth(cloudState.app);
+    cloudState.db = cloudState.sdk.getFirestore(cloudState.app);
+    cloudState.ready = true;
+
+    cloudState.unsubscribeAuth = cloudState.sdk.onAuthStateChanged(cloudState.auth, async (user) => {
+      cloudState.user = user;
+      signOutButton.disabled = !user;
+
+      if (!user) {
+        updateAuthStatus();
+        return;
+      }
+
+      try {
+        await reconcileCloudState();
+      } catch (error) {
+        updateAuthStatus(`Cloud sync error: ${error.message}`);
+      }
+    });
+
+    updateAuthStatus();
+  } catch (error) {
+    cloudState.ready = false;
+    cloudState.sdk = null;
+    updateAuthStatus(`Cloud sync unavailable: ${error.message}`);
+  }
+}
+
+async function createCloudAccount() {
+  if (!cloudState.ready || !cloudState.sdk || !cloudState.auth) {
+    updateAuthStatus("Save a Firebase config first to create an account.");
+    return;
+  }
+
+  const email = authEmail.value.trim();
+  const password = authPassword.value;
+  if (!email || !password) {
+    updateAuthStatus("Enter an email and password to create an account.");
+    return;
+  }
+
+  await cloudState.sdk.createUserWithEmailAndPassword(cloudState.auth, email, password);
+  updateAuthStatus(`Account created for ${email}.`);
+}
+
+async function signIntoCloudAccount() {
+  if (!cloudState.ready || !cloudState.sdk || !cloudState.auth) {
+    updateAuthStatus("Save a Firebase config first to sign in.");
+    return;
+  }
+
+  const email = authEmail.value.trim();
+  const password = authPassword.value;
+  if (!email || !password) {
+    updateAuthStatus("Enter an email and password to sign in.");
+    return;
+  }
+
+  await cloudState.sdk.signInWithEmailAndPassword(cloudState.auth, email, password);
+}
+
+async function signOutOfCloudAccount() {
+  if (!cloudState.ready || !cloudState.sdk || !cloudState.auth) {
+    return;
+  }
+
+  await cloudState.sdk.signOut(cloudState.auth);
+}
 }
 
 function getDateKey(date) {
@@ -392,6 +769,69 @@ todayButton.addEventListener("click", () => {
 });
 clearDayButton.addEventListener("click", clearSelectedDay);
 
+saveFirebaseConfigButton.addEventListener("click", async () => {
+  try {
+    const config = getFirebaseConfigFromTextarea();
+    if (!config) {
+      updateAuthStatus("Paste a Firebase config before saving it.");
+      return;
+    }
+
+    saveFirebaseConfig(config);
+    await initializeCloudSync();
+    updateAuthStatus("Firebase config saved. You can create an account or sign in now.");
+  } catch (error) {
+    updateAuthStatus(error.message);
+  }
+});
+
+clearFirebaseConfigButton.addEventListener("click", async () => {
+  clearFirebaseConfig();
+  if (cloudState.user) {
+    try {
+      await signOutOfCloudAccount();
+    } catch {
+      // Ignore sign-out issues when disconnecting config.
+    }
+  }
+  cloudState.ready = false;
+  cloudState.app = null;
+  cloudState.auth = null;
+  cloudState.db = null;
+  cloudState.user = null;
+  cloudState.sdk = null;
+  if (cloudState.unsubscribeAuth) {
+    cloudState.unsubscribeAuth();
+    cloudState.unsubscribeAuth = null;
+  }
+  signOutButton.disabled = true;
+  updateAuthStatus();
+});
+
+createAccountButton.addEventListener("click", async () => {
+  try {
+    await createCloudAccount();
+  } catch (error) {
+    updateAuthStatus(error.message);
+  }
+});
+
+signInButton.addEventListener("click", async () => {
+  try {
+    await signIntoCloudAccount();
+  } catch (error) {
+    updateAuthStatus(error.message);
+  }
+});
+
+signOutButton.addEventListener("click", async () => {
+  try {
+    await signOutOfCloudAccount();
+  } catch (error) {
+    updateAuthStatus(error.message);
+  }
+});
+
 document.addEventListener("keydown", (event) => {
   if (event.key === "Shift") {
     appState.shiftPressed = true;
@@ -420,3 +860,6 @@ createMonthGrid();
 openMonth(appState.month);
 openDay(appState.selectedDate);
 showView("home");
+renderFirebaseConfig();
+updateAuthStatus();
+initializeCloudSync();
