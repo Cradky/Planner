@@ -80,6 +80,7 @@ function ensureDayData(key) {
   if (!savedData[key]) {
     savedData[key] = {
       label: "",
+      frontLabel: "",
       schedule: scheduleHours.map(() => ({ done: false, text: "" })),
       priorities: ["", "", ""],
       todos: Array.from({ length: 8 }, () => ({ done: false, text: "" })),
@@ -97,6 +98,9 @@ function ensureDayData(key) {
   }
   if (!Array.isArray(current.todos) || current.todos.length !== 8) {
     current.todos = Array.from({ length: 8 }, (_, index) => current.todos?.[index] ?? { done: false, text: "" });
+  }
+  if (typeof current.frontLabel !== "string") {
+    current.frontLabel = "";
   }
   return current;
 }
@@ -155,7 +159,7 @@ function getMonthDays(year, month) {
 function openMonth(monthIndex) {
   appState.month = monthIndex;
   monthTitle.textContent = formatMonthTitle(appState.year, monthIndex);
-  monthSubtitle.textContent = "Choose a day to open the planner.";
+  monthSubtitle.textContent = "Click a day to open it. Double-click a day to add an important label.";
   renderDays();
   showView("month");
 }
@@ -166,6 +170,8 @@ function renderDays() {
 
   days.forEach(({ date, outside }) => {
     const key = getDateKey(date);
+    const customLabel = typeof savedData[key]?.frontLabel === "string" ? savedData[key].frontLabel.trim() : "";
+    const metaText = customLabel || `${months[date.getMonth()].slice(0, 3)} ${date.getFullYear()}`;
     const button = document.createElement("button");
     button.type = "button";
     button.className = `day-card${outside ? " outside-month" : ""}`;
@@ -178,12 +184,47 @@ function renderDays() {
 
     button.innerHTML = `
       <strong class="day-number">${date.getDate()}</strong>
-      <span class="day-meta">${months[date.getMonth()].slice(0, 3)} ${date.getFullYear()}</span>
+      <span class="day-meta${customLabel ? " custom-label" : ""}">${escapeHtml(metaText)}</span>
     `;
+    button.title = customLabel ? `Important: ${customLabel}` : "";
 
-    button.addEventListener("click", () => openDay(date));
+    let openTimer = null;
+    button.addEventListener("click", () => {
+      if (openTimer) {
+        clearTimeout(openTimer);
+      }
+      openTimer = setTimeout(() => {
+        openDay(date);
+      }, 220);
+    });
+
+    button.addEventListener("dblclick", (event) => {
+      event.preventDefault();
+      if (openTimer) {
+        clearTimeout(openTimer);
+        openTimer = null;
+      }
+      editDayFrontLabel(date);
+    });
     daysGrid.appendChild(button);
   });
+}
+
+function editDayFrontLabel(date) {
+  const key = getDateKey(date);
+  const dayData = ensureDayData(key);
+  const updatedLabel = window.prompt(
+    "Add an important day label (leave empty to clear it):",
+    dayData.frontLabel || "",
+  );
+
+  if (updatedLabel === null) {
+    return;
+  }
+
+  dayData.frontLabel = updatedLabel.trim();
+  persistDay(key, dayData);
+  renderDays();
 }
 
 function openDay(date) {

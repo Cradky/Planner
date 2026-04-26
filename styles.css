@@ -261,6 +261,11 @@ button {
   color: var(--muted);
 }
 
+.day-meta.custom-label {
+  font-weight: 600;
+  color: #7d6546;
+}
+
 .planner-board {
   display: grid;
   grid-template-columns: 1.35fr 1fr;
