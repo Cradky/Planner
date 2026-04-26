@@ -56,6 +56,7 @@ const appState = {
   month: today.getMonth(),
   selectedDate: new Date(today.getFullYear(), today.getMonth(), today.getDate()),
   view: "home",
+  shiftPressed: false,
 };
 
 let savedData = loadState();
@@ -188,26 +189,36 @@ function renderDays() {
     `;
     button.title = customLabel ? `Important: ${customLabel}` : "";
 
-    let pendingEdit = false;
-
-    button.addEventListener("pointerdown", (event) => {
-      pendingEdit = event.shiftKey;
-    });
+    let openTimer = null;
 
     button.addEventListener("click", (event) => {
-      if (event.shiftKey || pendingEdit) {
+      const wantsEdit = event.shiftKey || appState.shiftPressed;
+      if (wantsEdit) {
         event.preventDefault();
-        pendingEdit = false;
+        if (openTimer) {
+          clearTimeout(openTimer);
+          openTimer = null;
+        }
         editDayFrontLabel(date);
         return;
       }
-      pendingEdit = false;
-      openDay(date);
+
+      if (openTimer) {
+        clearTimeout(openTimer);
+      }
+
+      // Delay open slightly so double-click can cancel it and edit instead.
+      openTimer = setTimeout(() => {
+        openDay(date);
+      }, 220);
     });
 
     button.addEventListener("dblclick", (event) => {
       event.preventDefault();
-      pendingEdit = false;
+      if (openTimer) {
+        clearTimeout(openTimer);
+        openTimer = null;
+      }
       editDayFrontLabel(date);
     });
     daysGrid.appendChild(button);
@@ -374,6 +385,10 @@ todayButton.addEventListener("click", () => {
 clearDayButton.addEventListener("click", clearSelectedDay);
 
 document.addEventListener("keydown", (event) => {
+  if (event.key === "Shift") {
+    appState.shiftPressed = true;
+  }
+
   if (event.key === "Escape") {
     if (appState.view === "day") {
       showView("month");
@@ -381,6 +396,16 @@ document.addEventListener("keydown", (event) => {
       showView("home");
     }
   }
+});
+
+document.addEventListener("keyup", (event) => {
+  if (event.key === "Shift") {
+    appState.shiftPressed = false;
+  }
+});
+
+window.addEventListener("blur", () => {
+  appState.shiftPressed = false;
 });
 
 createMonthGrid();
