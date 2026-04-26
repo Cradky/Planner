@@ -159,7 +159,7 @@ function getMonthDays(year, month) {
 function openMonth(monthIndex) {
   appState.month = monthIndex;
   monthTitle.textContent = formatMonthTitle(appState.year, monthIndex);
-  monthSubtitle.textContent = "Click a day to open it. Shift+Click a day to add an important label.";
+  monthSubtitle.textContent = "Click a day to open it. Shift+Click (or Double-click) a day to add an important label.";
   renderDays();
   showView("month");
 }
@@ -188,13 +188,27 @@ function renderDays() {
     `;
     button.title = customLabel ? `Important: ${customLabel}` : "";
 
+    let pendingEdit = false;
+
+    button.addEventListener("pointerdown", (event) => {
+      pendingEdit = event.shiftKey;
+    });
+
     button.addEventListener("click", (event) => {
-      if (event.shiftKey) {
+      if (event.shiftKey || pendingEdit) {
         event.preventDefault();
+        pendingEdit = false;
         editDayFrontLabel(date);
         return;
       }
+      pendingEdit = false;
       openDay(date);
+    });
+
+    button.addEventListener("dblclick", (event) => {
+      event.preventDefault();
+      pendingEdit = false;
+      editDayFrontLabel(date);
     });
     daysGrid.appendChild(button);
   });
