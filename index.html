@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Planner</title>
+    <link rel="stylesheet" href="styles.css" />
+    <script defer src="script.js"></script>
+  </head>
+  <body>
+    <main class="app-shell">
+      <section class="hero">
+        <div>
+          <p class="eyebrow">Personal planning system</p>
+          <h1>Planner</h1>
+          <p class="lead">Pick a month, choose a day, then plan it hour by hour.</p>
+        </div>
+        <div class="hero-card">
+          <span>Saved locally in your browser</span>
+          <strong>12 months, daily pages, editable notes</strong>
+        </div>
+      </section>
+
+      <section class="view-panel">
+        <div id="homeView" class="view active" aria-labelledby="homeTitle">
+          <div class="view-header">
+            <div>
+              <p class="section-label">Home</p>
+              <h2 id="homeTitle">Choose a month</h2>
+            </div>
+            <p class="view-copy">Each month opens a day grid for that month.</p>
+          </div>
+          <div id="monthsGrid" class="months-grid" aria-label="Months of the year"></div>
+        </div>
+
+        <div id="monthView" class="view" aria-labelledby="monthTitle">
+          <div class="view-header">
+            <button id="backToHome" class="text-button" type="button">← All months</button>
+            <div>
+              <p class="section-label">Month view</p>
+              <h2 id="monthTitle">Month</h2>
+            </div>
+            <p id="monthSubtitle" class="view-copy"></p>
+          </div>
+          <div id="daysGrid" class="days-grid" aria-label="Days in month"></div>
+        </div>
+
+        <div id="dayView" class="view" aria-labelledby="plannerTitle">
+          <div class="view-header day-header">
+            <button id="backToMonth" class="text-button" type="button">← Month</button>
+            <div>
+              <p class="section-label">Daily planner</p>
+              <h2 id="plannerTitle">Daily plan</h2>
+            </div>
+            <div class="header-actions">
+              <button id="todayButton" class="ghost-button" type="button">Jump to today</button>
+              <button id="clearDayButton" class="ghost-button danger" type="button">Clear day</button>
+            </div>
+          </div>
+
+          <div class="planner-board">
+            <section class="planner-card planner-schedule">
+              <div class="planner-card-title">
+                <h3>Today's schedule</h3>
+                <input id="dayLabel" class="date-pill" type="text" placeholder="DATE" aria-label="Day label" />
+              </div>
+              <div id="scheduleList" class="schedule-list" aria-label="Hourly schedule"></div>
+            </section>
+
+            <section class="planner-card planner-priorities">
+              <h3>Top priorities</h3>
+              <div id="priorityList" class="priority-list"></div>
+            </section>
+
+            <section class="planner-card planner-todo">
+              <h3>To do list</h3>
+              <div id="todoList" class="todo-list"></div>
+            </section>
+
+            <section class="planner-card planner-tomorrow">
+              <h3>For tomorrow</h3>
+              <textarea id="tomorrowNote" placeholder="What should you remember for tomorrow?"></textarea>
+            </section>
+
+            <section class="planner-card planner-notes">
+              <h3>Note</h3>
+              <textarea id="notesField" placeholder="Write anything you need to remember..."></textarea>
+            </section>
+          </div>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>
