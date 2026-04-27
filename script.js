@@ -14,6 +14,7 @@ const months = [
 ];
 
 const scheduleHours = [
+  "5-6 AM",
   "6-7 AM",
   "7-8 AM",
   "8-9 AM",
@@ -25,6 +26,7 @@ const scheduleHours = [
   "2-3 PM",
   "3-4 PM",
   "4-5 PM",
+  "5-6 PM",
   "6-7 PM",
   "7-8 PM",
   "8-9 PM",
