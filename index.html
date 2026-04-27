@@ -15,39 +15,10 @@
           <h1>Planner</h1>
           <p class="lead">Pick a month, choose a day, then plan it hour by hour.</p>
         </div>
-        <div class="hero-card auth-card">
-          <span>Cross-device sync</span>
-          <strong>Save your planner with an account</strong>
-          <p class="auth-copy">If you do not see the account form, use the button below to jump to it.</p>
-          <button id="jumpToSyncButton" class="ghost-button auth-jump-button" type="button">Open account setup</button>
-        </div>
-      </section>
-
-      <section id="syncSetup" class="sync-banner" aria-labelledby="syncSetupTitle">
-        <div class="sync-banner-copy">
-          <p class="eyebrow">Account & cross-device sync</p>
-          <h2 id="syncSetupTitle">Create an account to save your planner everywhere</h2>
-          <p class="lead sync-lead">Paste your Firebase config once, then create a login so the same planner follows you between devices.</p>
-        </div>
-
-        <div class="hero-card auth-card sync-card">
-          <label class="field-label" for="firebaseConfigInput">Firebase config JSON</label>
-          <textarea id="firebaseConfigInput" class="config-input" rows="5" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","storageBucket":"...","messagingSenderId":"...","appId":"..."}'></textarea>
-          <div class="auth-actions auth-actions-tight">
-            <button id="saveFirebaseConfigButton" class="ghost-button" type="button">Save config</button>
-            <button id="clearFirebaseConfigButton" class="ghost-button" type="button">Clear config</button>
-          </div>
-
-          <label class="field-label" for="authEmail">Account</label>
-          <input id="authEmail" class="auth-input" type="email" placeholder="Email address" autocomplete="email" />
-          <input id="authPassword" class="auth-input" type="password" placeholder="Password" autocomplete="current-password" />
-          <div class="auth-actions">
-            <button id="createAccountButton" class="ghost-button" type="button">Create account</button>
-            <button id="signInButton" class="ghost-button" type="button">Sign in</button>
-            <button id="signOutButton" class="ghost-button" type="button" disabled>Sign out</button>
-          </div>
-
-          <p id="authStatus" class="auth-status">Local save only until cloud sync is connected.</p>
+        <div class="hero-card">
+          <span>Saved locally in your browser</span>
+          <strong>12 months, daily pages, editable notes</strong>
+          <p class="lead">Your planner stays on this device with browser storage.</p>
         </div>
       </section>
 
@@ -94,7 +65,6 @@
                 <h3>Today's schedule</h3>
                 <input id="dayLabel" class="date-pill" type="text" placeholder="DATE" aria-label="Day label" />
               </div>
-              <p class="schedule-note">Includes 5-6 PM, 9-10 PM, and 10-11 PM blocks.</p>
               <div id="scheduleList" class="schedule-list" aria-label="Hourly schedule"></div>
             </section>
 
