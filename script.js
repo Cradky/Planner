@@ -30,6 +30,8 @@ const scheduleHours = [
   "6-7 PM",
   "7-8 PM",
   "8-9 PM",
+  "9-10 PM",
+  "10-11 PM",
 ];
 
 const homeView = document.getElementById("homeView");
